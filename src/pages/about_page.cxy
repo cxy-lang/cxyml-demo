@@ -1,0 +1,71 @@
+module about_page
+
+import plugin "cxyml" as cxyml
+import { View } from "@cxyml"
+import { Navbar } from "../components/navbar.cxy"
+
+pub class AboutPage: View {
+    func `init`() {}
+
+    @override
+    func render(os: &OutputStream): void {
+        cxyml::render("""
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <title>About &mdash; DevBlog</title>
+                <link rel="stylesheet" href="/style.css" />
+            </head>
+            <body>
+                <Navbar brand="DevBlog" />
+
+                <main class="container">
+                    <header class="page-header">
+                        <h1>About</h1>
+                    </header>
+
+                    <div class="about-content">
+                        <p>
+                            DevBlog is a demonstration of server-side rendering with
+                            <a href="https://cxy-lang.org">Cxy</a> and the cxyml plugin.
+                            Every page is rendered on the server by compiling XML-like markup
+                            directly into stream writes &mdash; no runtime template parsing, no
+                            client-side JavaScript framework.
+                        </p>
+
+                        <h2>Stack</h2>
+                        <ul>
+                            <li><strong>Language:</strong> Cxy</li>
+                            <li><strong>Templates:</strong> cxyml plugin (compile-time SSR)</li>
+                            <li><strong>HTTP server:</strong> stdlib/http.cxy</li>
+                            <li><strong>Database:</strong> SQLite via stdlib/sqlite.cxy</li>
+                        </ul>
+
+                        <h2>How it works</h2>
+                        <p>
+                            The cxyml plugin runs at compile time. It parses your markup,
+                            folds contiguous static fragments into single stream writes, and
+                            emits type-checked Cxy code. At runtime there is no template
+                            engine &mdash; just the generated <code>os &lt;&lt;</code> calls.
+                        </p>
+
+                        <h2>Source</h2>
+                        <p>
+                            The source for this demo lives in the
+                            <code>cxyml-demo</code> folder of the
+                            <a href="https://github.com/cxy-lang/cxyml">cxyml repository</a>.
+                        </p>
+                    </div>
+                </main>
+
+                <footer class="site-footer">
+                    <div class="container">
+                        <p>Built with <a href="https://cxy-lang.org">Cxy</a> and cxyml &mdash; zero-allocation SSR.</p>
+                    </div>
+                </footer>
+            </body>
+            </html>
+        """)
+    }
+}

@@ -1,0 +1,142 @@
+module db
+
+import { Database, Statement } from "stdlib/sqlite.cxy"
+import { Vector } from "stdlib/vector.cxy"
+import { Time } from "stdlib/time.cxy"
+import { Post } from "./models.cxy"
+
+const _POST_COLS = "id, title, slug, summary, content, author, created_at"
+
+pub struct BlogDb {
+    _db: Database;
+
+    @static
+    func open(path: string): !This {
+        var db = Database.open(path)
+        var blog = This{_db: &&db}
+        blog.migrate()
+        blog.seed()
+        return &&blog
+    }
+
+    @inline
+    func _exec(query: String, ...args: auto): !Statement {
+        return _db.exec(query.str(), ...&&args)
+    }
+
+    // ========================================================================
+    // Schema
+    // ========================================================================
+
+    - func migrate(): !void {
+        _db.exec("""
+            CREATE TABLE IF NOT EXISTS posts (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                title      TEXT NOT NULL,
+                slug       TEXT NOT NULL UNIQUE,
+                summary    TEXT NOT NULL,
+                content    TEXT NOT NULL,
+                author     TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+    }
+
+    // ========================================================================
+    // Seed data
+    // ========================================================================
+
+    - func seed(): !void {
+        var count = _db.exec("SELECT COUNT(*) FROM posts")
+        if count.column[i64]() > 0 {
+            return
+        }
+
+        insert(
+            "Getting Started with Cxy",
+            "getting-started-with-cxy",
+            "A hands-on introduction to the Cxy programming language: syntax, types, and your first program.",
+            """
+            Cxy is a systems-level language that combines the performance of C with modern ergonomics.
+            In this post we walk through installing the toolchain, writing a Hello World, and understanding
+            the module system. By the end you will have a working project and a feel for the language's
+            philosophy: zero-cost abstractions, explicit ownership, and compile-time metaprogramming.
+            """,
+            "Alice Chen",
+            "2025-01-10"
+        )
+
+        insert(
+            "Server-Side Rendering with cxyml",
+            "ssr-with-cxyml",
+            "How the cxyml plugin transforms XML-like markup into direct stream writes at compile time.",
+            """
+            cxyml is a compiler plugin for Cxy that lets you write HTML templates using a JSX-inspired
+            syntax. Unlike runtime template engines, cxyml analyses your markup at compile time and emits
+            a series of os << writes directly into your render() method. The result is zero-allocation,
+            zero-parse-overhead SSR: the compiled output is as fast as hand-written string concatenation
+            but far more readable. This post covers the plugin architecture, the for/if directives, and
+            how static content folding reduces the number of stream writes.
+            """,
+            "Alice Chen",
+            "2025-02-14"
+        )
+
+        insert(
+            "Building a REST API with the Cxy HTTP Server",
+            "rest-api-cxy-http",
+            "Using the built-in HTTP server and SQLite to build a fully async REST API in Cxy.",
+            """
+            Cxy ships a production-ready HTTP server in its standard library. It supports middleware,
+            async coroutines via the async keyword, route parameters, chunked responses, and file
+            sending. Combined with the sqlite stdlib — which maps query results to plain structs via
+            compile-time reflection — you can build a complete, typesafe API without any third-party
+            dependencies. We build a small bookmarks service end-to-end in this post.
+            """,
+            "Bob Marlow",
+            "2025-03-01"
+        )
+
+        insert(
+            "Metaprogramming in Cxy: Compile-Time Reflection",
+            "metaprogramming-cxy",
+            "An in-depth look at Cxy's #if, #for, and type introspection — and why they replace whole libraries.",
+            """
+            Cxy exposes the full type system to the programmer at compile time. You can iterate over
+            struct fields, inspect type attributes, branch on type kinds, and generate specialised code
+            — all with no runtime cost. This post shows practical patterns: a generic JSON serialiser
+            written in 30 lines, auto-derived equality, and the @sql attribute trick used by the sqlite
+            stdlib to map query columns to struct fields without any code generation step.
+            """,
+            "Carol Smith",
+            "2025-03-22"
+        )
+    }
+
+    - func insert(title: string, slug: string, summary: string,
+                  content: string, author: string, createdAt: string): !void {
+        _db.exec(
+            "INSERT INTO posts (title, slug, summary, content, author, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            title, slug, summary, content, author, createdAt
+        )
+    }
+
+    // ========================================================================
+    // Queries
+    // ========================================================================
+
+    func listPosts(): !Vector[Post] {
+        var posts = Vector[Post]()
+        var stmt = _exec(f"SELECT {_POST_COLS} FROM posts ORDER BY id DESC")
+        stmt >> posts
+        return &&posts
+    }
+
+    func findPostBySlug(slug: __string): !Post? {
+        var stmt = _exec(f"SELECT {_POST_COLS} FROM posts WHERE slug = ?", slug)
+        if stmt.next() {
+            return Some(stmt.read[Post]())
+        }
+        return None[Post]()
+    }
+}

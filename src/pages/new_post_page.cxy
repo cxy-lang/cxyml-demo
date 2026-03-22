@@ -1,0 +1,89 @@
+module new_post_page
+
+import plugin "cxyml" as cxyml
+import { View } from "@cxyml"
+import { Navbar } from "../components/navbar.cxy"
+
+pub class NewPostPage: View {
+    func `init`() {}
+
+    @override
+    func render(os: &OutputStream): void {
+        cxyml::render("""
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <title>New Post &mdash; DevBlog</title>
+                <link rel="stylesheet" href="/style.css" />
+            </head>
+            <body>
+                <Navbar brand="DevBlog" />
+
+                <main class="container">
+                    <header class="page-header">
+                        <h1>New Post</h1>
+                    </header>
+
+                    <div id="form-error" class="form-error" style="display:none"></div>
+
+                    <form class="post-form" id="post-form">
+                        <label for="title">Title</label>
+                        <input type="text" id="title" name="title" required />
+
+                        <label for="slug">Slug</label>
+                        <input type="text" id="slug" name="slug" placeholder="my-post-title" required />
+
+                        <label for="author">Author</label>
+                        <input type="text" id="author" name="author" required />
+
+                        <label for="summary">Summary</label>
+                        <textarea id="summary" name="summary" rows="3" required></textarea>
+
+                        <label for="content">Content</label>
+                        <textarea id="content" name="content" rows="12" required></textarea>
+
+                        <button type="submit" class="btn">Publish Post</button>
+                    </form>
+
+                    <script>
+                        document.getElementById('post-form').addEventListener('submit', async function(e) {
+                            e.preventDefault();
+                            const error = document.getElementById('form-error');
+                            error.style.display = 'none';
+
+                            const body = {
+                                title:   document.getElementById('title').value,
+                                slug:    document.getElementById('slug').value,
+                                author:  document.getElementById('author').value,
+                                summary: document.getElementById('summary').value,
+                                content: document.getElementById('content').value,
+                            };
+
+                            const res = await fetch('/posts', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(body),
+                            });
+
+                            if (res.redirected) {
+                                window.location.href = res.url;
+                            } else if (!res.ok) {
+                                const msg = await res.text();
+                                error.textContent = msg || 'Something went wrong. Please try again.';
+                                error.style.display = 'block';
+                            }
+                        });
+                    </script>
+                </main>
+
+                <footer class="site-footer">
+                    <div class="container">
+                        <p>Built with <a href="https://cxy-lang.org">Cxy</a> and cxyml &mdash; zero-allocation SSR.</p>
+                    </div>
+                </footer>
+            </body>
+            </html>
+        """)
+    }
+}

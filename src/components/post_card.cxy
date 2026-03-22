@@ -1,0 +1,29 @@
+module post_card
+
+import plugin "cxyml" as cxyml
+import { View } from "@cxyml"
+import { Post } from "../models.cxy"
+
+pub class PostCard: View {
+    - _post: Post;
+
+    func `init`(post: Post) {
+        _post = &&post
+    }
+
+    @override
+    func render(os: &OutputStream): void {
+        cxyml::render("""
+            <article class="post-card">
+                <h2 class="post-card-title">
+                    <a href={{ f"/post/{_post.slug}" }}>{{ _post.title }}</a>
+                </h2>
+                <p class="post-card-meta">
+                    By {{ _post.author }} &middot; {{ _post.createdAt }}
+                </p>
+                <p class="post-card-summary">{{ _post.summary }}</p>
+                <a href={{ f"/post/{_post.slug}" }} class="read-more">Read more →</a>
+            </article>
+        """)
+    }
+}

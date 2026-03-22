@@ -1,3 +1,4 @@
 package cxyml_demo
 
-export { hello } from "./src/hello.cxy"
+// Entry point — run with:  cxy build src/main.cxy
+export { main } from "./src/main.cxy"

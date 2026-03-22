@@ -5,7 +5,33 @@ package:
   description: n
   license: MIT
 
-dependencies: []
+dependencies:
+  - name: cxyml
+    repository: https://github.com/cxy-lang/cxyml.git
+    version: "*"
+    tag: v0.1.0
+
+builds:
+  blog:
+    entry: src/main.cxy
+    output: blog
 
 tests:
   - file: "src/**/*.cxy"
+
+scripts:
+  build:
+    inputs:
+      - src/**/*.cxy
+      - src/**/*.cxyml
+    outputs:
+      - "{{BUILD_DIR}}/blog"
+    command: |
+      cxy package build blog --verbose
+  start:
+    depends: [build]
+    command: |
+      (
+        cd {{SOURCE_DIR}}
+        {{BUILD_DIR}}/blog
+      )

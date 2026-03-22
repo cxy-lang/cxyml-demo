@@ -1,0 +1,38 @@
+module models
+
+// ============================================================================
+// Post — a single blog post row from the `posts` table.
+//
+// Column order must match every SELECT query issued in db.cxy:
+//   SELECT id, title, slug, summary, content, author, created_at FROM posts
+//
+// The @[sql(id: N)] attribute tells the sqlite stdlib's read[T] generic
+// which column index to pull each field from.
+// ============================================================================
+
+pub struct Post {
+    @[sql(id: 0)] id:        i64    = 0
+    @[sql(id: 1)] title:     String = null
+    @[sql(id: 2)] slug:      String = null
+    @[sql(id: 3)] summary:   String = null
+    @[sql(id: 4)] content:   String = null
+    @[sql(id: 5)] author:    String = null
+    @[sql(id: 6)] createdAt: String = null
+}
+
+// ============================================================================
+// NewPostRequest — JSON body for POST /posts
+//
+// Tagged @[json] so that json.parse[NewPostRequest] maps incoming JSON keys
+// to fields automatically via compile-time reflection.
+// ============================================================================
+
+@[json]
+pub struct NewPostRequest {
+    title:   String = null
+    slug:    String = null
+    author:  String = null
+    summary: String = null
+    content: String = null
+    func `init`() {}
+}

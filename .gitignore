@@ -25,3 +25,4 @@ Thumbs.db
 Cxyfile.lock
 .cxy/
 .build/
+blog.db

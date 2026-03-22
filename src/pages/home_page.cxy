@@ -1,0 +1,21 @@
+module home_page
+
+import plugin "cxyml" as cxyml
+import { View } from "@cxyml"
+import { Vector } from "stdlib/vector.cxy"
+import { Post } from "../models.cxy"
+import { PostCard } from "../components/post_card.cxy"
+import { Navbar } from "../components/navbar.cxy"
+
+pub class HomePage: View {
+    - _posts: Vector[Post];
+
+    func `init`(posts: Vector[Post]) {
+        _posts = &&posts
+    }
+
+    @override
+    func render(os: &OutputStream): void {
+        cxyml::render("home_page.cxyml")
+    }
+}

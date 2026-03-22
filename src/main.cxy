@@ -1,0 +1,142 @@
+import { Server, Request, Response, Config, SendFile, Status } from "stdlib/http.cxy"
+import { Address } from "stdlib/net.cxy"
+import "stdlib/os.cxy"
+
+import { BlogDb } from "./db.cxy"
+import { HomePage } from "./pages/home_page.cxy"
+import { PostPage } from "./pages/post_page.cxy"
+import { NotFoundPage } from "./pages/not_found_page.cxy"
+import { AboutPage } from "./pages/about_page.cxy"
+import { NewPostPage } from "./pages/new_post_page.cxy"
+import { NewPostRequest } from "./models.cxy"
+import { parse } from "stdlib/json.cxy"
+import { Time } from "stdlib/time.cxy"
+
+// ============================================================================
+// Stylesheet
+//
+// Streamed directly off disk via SendFile — no copy into the response body.
+// Run the server from the project root so the relative path resolves correctly:
+//
+//   cxy build src/main.cxy && ./main
+// ============================================================================
+
+func serveStylesheet(resp: &Response): !void {
+    var fd = os.open("static/style.css")
+    resp.header("Content-Type", "text/css; charset=utf-8")
+    resp.chunk(SendFile(&&fd, fd.size()))
+}
+
+// ============================================================================
+// Entry point
+// ============================================================================
+
+pub func main(): !void {
+    var db = BlogDb.open("blog.db")
+
+    var server = Server[](Config{address: Address("0.0.0.0", 8080)})
+
+    // -- Stylesheet -----------------------------------------------------------
+
+    server("GET /style.css", (@unused req: &const Request, resp: &Response) => {
+        serveStylesheet(resp) catch {
+            println(ex!)
+            resp.end(Status.NotFound)
+        }
+    })
+
+    // -- About ----------------------------------------------------------------
+
+    server("GET /about", (@unused req: &const Request, resp: &Response) => {
+        resp.header("Content-Type", "text/html; charset=utf-8")
+        var page = AboutPage()
+        page.render(resp.body())
+    })
+
+    // -- New post form --------------------------------------------------------
+
+    server("GET /posts/new", (@unused req: &const Request, resp: &Response) => {
+        resp.header("Content-Type", "text/html; charset=utf-8")
+        var page = NewPostPage()
+        page.render(resp.body())
+    })
+
+    // -- Create post ----------------------------------------------------------
+
+    server("POST /posts", (req: &const Request, resp: &Response) => {
+        var data = parse[NewPostRequest](req.body().__str()) catch {
+            resp.header("Content-Type", "text/plain")
+            resp.end(Status.BadRequest)
+            resp.body() << "Invalid JSON body"
+            return
+        }
+
+        var date = String()
+        Time().format("%Y-%m-%d", &date)
+
+        db.insert( data.title.str(),
+                   data.slug.str(),
+                   data.summary.str(),
+                   data.content.str(),
+                   data.author.str(),
+                   date.str()) catch {
+            resp.header("Content-Type", "text/plain")
+            resp.end(Status.InternalError)
+            resp.body() << "Failed to save post"
+            return
+        }
+
+        resp.header("Location", f"/post/{data.slug}")
+        resp.end(Status.Found)
+    })
+
+    // -- Home — list all posts ------------------------------------------------
+
+    server("GET /", (@unused req: &const Request, resp: &Response) => {
+        var posts = db.listPosts() catch {
+            resp.end(Status.InternalError)
+            return
+        }
+        resp.header("Content-Type", "text/html; charset=utf-8")
+        var page = HomePage(&&posts)
+        page.render(resp.body())
+    })
+
+    // -- Post detail ----------------------------------------------------------
+
+    server("GET /post/{slug}", (req: &const Request, resp: &Response) => {
+        var slugOpt = req.param("slug")
+        if !slugOpt {
+            resp.end(Status.NotFound)
+            return
+        }
+
+        var post = db.findPostBySlug(__copy!(*slugOpt)) catch {
+            resp.end(Status.InternalError)
+            return
+        }
+
+        resp.header("Content-Type", "text/html; charset=utf-8")
+
+        if !post {
+        var page = NotFoundPage()
+            page.render(resp.body())
+            resp.end(Status.NotFound)
+            return
+        }
+
+        var page = PostPage(post.move())
+        page.render(resp.body())
+    })
+
+    // -- 404 catch-all --------------------------------------------------------
+
+    server.notFound((@unused req: &const Request, resp: &Response) => {
+        resp.header("Content-Type", "text/html; charset=utf-8")
+        resp.end(Status.NotFound)
+        var page = NotFoundPage()
+        page.render(resp.body())
+    })
+
+    server.start()
+}

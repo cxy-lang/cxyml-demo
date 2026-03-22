@@ -1,0 +1,19 @@
+module post_page
+
+import plugin "cxyml" as cxyml
+import { View } from "@cxyml"
+import { Post } from "../models.cxy"
+import { Navbar } from "../components/navbar.cxy"
+
+pub class PostPage: View {
+    - _post: Post;
+
+    func `init`(post: Post) {
+        _post = &&post
+    }
+
+    @override
+    func render(os: &OutputStream): void {
+        cxyml::render("post_page.cxyml")
+    }
+}
