@@ -1,0 +1,3 @@
+package cxyml_demo
+
+export { hello } from "./src/hello.cxy"
