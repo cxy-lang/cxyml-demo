@@ -1,8 +1,8 @@
 package:
   name: cxyml-demo
   version: 0.1.0
-  author: n
-  description: n
+  author: Carter Mbotho<lastcarter@gmail.com>
+  description: A demo package using cxyml
   license: MIT
 
 dependencies:
